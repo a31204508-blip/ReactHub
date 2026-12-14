@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ReactHub — архив реакций</title>
+<meta name="claude:search" content="Архив реакций стримеров на аниме, фильмы, сериалы и мультфильмы. Видео подключаются напрямую с YouTube по ссылке, есть поиск, категории, плеер и эмодзи-реакции. Похож на AniStream.">
+<style>
+:root{--bg:#0b0b10;--sf:#15151d;--sf2:#1e1e29;--tx:#f2f2f7;--mu:#9a9ab0;--ac:#ff4d6d;--bd:#2a2a38;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:light){:root:not([data-theme="dark"]){--bg:#f6f6fa;--sf:#fff;--sf2:#ececf3;--tx:#16161d;--mu:#66667a;--bd:#dcdce6;color-scheme:light}}
+:root[data-theme="dark"]{--bg:#0b0b10;--sf:#15151d;--sf2:#1e1e29;--tx:#f2f2f7;--mu:#9a9ab0;--bd:#2a2a38}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--bd);padding:12px 16px}
+.row{max-width:1200px;margin:0 auto;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.logo{font-weight:800;font-size:20px;letter-spacing:-.5px}.logo b{color:var(--ac)}
+input,select,button{font:inherit;color:var(--tx)}
+.search{flex:1;min-width:160px;background:var(--sf);border:1px solid var(--bd);border-radius:10px;padding:9px 12px}
+.btn{background:var(--ac);color:#fff;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer}
+.btn.g{background:var(--sf2);color:var(--tx)}
+main{max-width:1200px;margin:0 auto;padding:16px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:12px}
+.chip{background:var(--sf);border:1px solid var(--bd);border-radius:999px;padding:6px 14px;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:14px;overflow:hidden;display:flex;flex-direction:column}
+.cover{aspect-ratio:16/9;border:0;width:100%;cursor:pointer;display:flex;align-items:center;justify-content:center;position:relative}
+.play{width:52px;height:52px;border-radius:50%;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;color:#fff;font-size:22px}
+.tag{position:absolute;left:8px;top:8px;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:2px 8px;border-radius:6px}
+.info{padding:10px 12px;display:flex;flex-direction:column;gap:4px}
+.ttl{font-weight:600;line-height:1.3}.mu{color:var(--mu);font-size:13px}
+.rx{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+.rx button{background:var(--sf2);border:1px solid transparent;border-radius:999px;padding:2px 9px;cursor:pointer;font-size:14px}
+.rx button.on{border-color:var(--ac)}
+.del{margin-left:auto;background:none!important;color:var(--mu)}
+.empty{text-align:center;color:var(--mu);padding:60px 16px}
+dialog{background:var(--sf);color:var(--tx);border:1px solid var(--bd);border-radius:16px;padding:16px;width:min(900px,94vw)}
+dialog::backdrop{background:rgba(0,0,0,.7)}
+.frame{aspect-ratio:16/9;width:100%;border:0;border-radius:10px;background:#000}
+form{display:flex;flex-direction:column;gap:10px}
+form input,form select{background:var(--sf2);border:1px solid var(--bd);border-radius:10px;padding:9px 12px;width:100%}
+.err{color:var(--ac);font-size:14px;min-height:18px}
+</style>
+</head>
+<body>
+<header><div class="row">
+<div class="logo">React<b>Hub</b></div>
+<input class="search" id="q" placeholder="Поиск по названию или стримеру…" autocomplete="off">
+<button class="btn" id="add">＋ Добавить видео</button>
+</div></header>
+<main>
+<div class="chips" id="chips"></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" hidden>Здесь пока пусто. Нажмите «Добавить видео» и вставьте ссылку на YouTube.</div>
+</main>
+
+<dialog id="pd">
+<div id="pbox"></div>
+<div class="row" style="margin-top:10px;max-width:none">
+<div style="flex:1"><div class="ttl" id="pt"></div><div class="mu" id="ps"></div></div>
+<a class="btn g" id="yt" target="_blank" rel="noopener" style="text-decoration:none">Открыть на YouTube</a>
+<button class="btn g" id="pc">Закрыть</button>
+</div>
+</dialog>
+
+<dialog id="ad">
+<form id="af">
+<div class="ttl" style="font-size:18px">Новая реакция</div>
+<input id="fu" placeholder="Ссылка на YouTube" required>
+<input id="ft" placeholder="Название (например, «Реакция на Атаку титанов, 1 серия»)" required>
+<input id="fs" placeholder="Стример / канал">
+<select id="fc"></select>
+<div class="err" id="fe"></div>
+<div class="row" style="max-width:none;justify-content:flex-end">
+<button type="button" class="btn g" id="fx">Отмена</button>
+<button class="btn" type="submit" onclick="return false" id="fok">Добавить</button>
+</div>
+</form>
+</dialog>
+
+<script>
+var CATS=["Аниме","Фильмы","Сериалы","Мультфильмы"],EM=["🔥","😂","😢","😮","❤️"];
+var KEY="reacthub:v1",RKEY="reacthub:mine";
+var items=[],mine={},cat="Все",query="",delId=null;
+function load(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}}
+function save(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+items=load(KEY,[]);mine=load(RKEY,{});
+var $=function(i){return document.getElementById(i)};
+function ytId(u){
+  u=(u||"").trim();var m;
+  if(/^[\w-]{11}$/.test(u))return u;
+  m=u.match(/(?:youtu\.be\/|[?&]v=|\/embed\/|\/shorts\/|\/live\/)([\w-]{11})/);
+  return m?m[1]:null;
+}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function hue(id){var h=0;for(var i=0;i<id.length;i++)h=(h*31+id.charCodeAt(i))%360;return h}
+function renderChips(){
+  $("chips").innerHTML=["Все"].concat(CATS).map(function(c){
+    return '<button class="chip'+(c===cat?' on':'')+'" data-c="'+c+'">'+c+'</button>'}).join("");
+}
+function render(){
+  var q=query.toLowerCase();
+  var list=items.filter(function(v){
+    return (cat==="Все"||v.cat===cat)&&(!q||(v.title+" "+v.by).toLowerCase().indexOf(q)>-1)});
+  $("empty").hidden=list.length>0;
+  $("grid").innerHTML=list.map(function(v){
+    var h=hue(v.id);
+    var rx=EM.map(function(e){
+      var n=(v.rx&&v.rx[e])||0,on=mine[v.id+e];
+      return '<button class="'+(on?'on':'')+'" data-r="'+e+'" data-id="'+v.id+'">'+e+(n?' '+n:'')+'</button>'}).join("");
+    var d=delId===v.id?'<button class="del" data-del="'+v.id+'" style="color:var(--ac)">Точно удалить?</button>':'<button class="del" data-del="'+v.id+'" title="Удалить">🗑</button>';
+    return '<article class="card"><div class="cover" data-p="'+v.id+'" style="background:linear-gradient(135deg,hsl('+h+',60%,32%),hsl('+((h+60)%360)+',65%,18%))"><span class="tag">'+esc(v.cat)+'</span><span class="play">▶</span></div>'+
+      '<div class="info"><div class="ttl">'+esc(v.title)+'</div><div class="mu">'+esc(v.by||"Без автора")+'</div><div class="rx">'+rx+d+'</div></div></article>'}).join("");
+}
+function openPlayer(id){
+  var v=items.filter(function(x){return x.id===id})[0];if(!v)return;
+  $("pbox").innerHTML='<iframe class="frame" src="https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>';
+  $("pt").textContent=v.title;$("ps").textContent=(v.by||"")+" · "+v.cat;
+  $("yt").href="https://www.youtube.com/watch?v="+id;
+  $("pd").showModal();
+}
+function closePlayer(){$("pbox").innerHTML="";$("pd").close()}
+$("grid").addEventListener("click",function(e){
+  var t=e.target.closest("[data-p],[data-r],[data-del]");if(!t)return;
+  if(t.dataset.p){openPlayer(t.dataset.p);return}
+  if(t.dataset.del){
+    if(delId===t.dataset.del){items=items.filter(function(x){return x.id!==delId});delId=null;save(KEY,items)}
+    else delId=t.dataset.del;
+    render();return}
+  var id=t.dataset.id,r=t.dataset.r;
+  var v=items.filter(function(x){return x.id===id})[0];if(!v)return;
+  v.rx=v.rx||{};
+  if(mine[id+r]){delete mine[id+r];v.rx[r]=Math.max(0,(v.rx[r]||1)-1)}
+  else{mine[id+r]=1;v.rx[r]=(v.rx[r]||0)+1}
+  save(KEY,items);save(RKEY,mine);render();
+});
+$("chips").addEventListener("click",function(e){var c=e.target.dataset.c;if(c){cat=c;renderChips();render()}});
+$("q").addEventListener("input",function(e){query=e.target.value;render()});
+$("pc").onclick=closePlayer;$("pd").addEventListener("close",function(){$("pbox").innerHTML=""});
+$("fc").innerHTML=CATS.map(function(c){return "<option>"+c+"</option>"}).join("");
+$("add").onclick=function(){$("af").reset();$("fe").textContent="";$("ad").showModal()};
+$("fx").onclick=function(){$("ad").close()};
+$("fok").onclick=function(){
+  var id=ytId($("fu").value),t=$("ft").value.trim();
+  if(!id){$("fe").textContent="Не похоже на ссылку YouTube — проверьте её.";return false}
+  if(!t){$("fe").textContent="Введите название.";return false}
+  if(items.some(function(x){return x.id===id})){$("fe").textContent="Это видео уже добавлено.";return false}
+  items.unshift({id:id,title:t,by:$("fs").value.trim(),cat:$("fc").value,rx:{}});
+  save(KEY,items);$("ad").close();render();return false;
+};
+renderChips();render();
+</script>
+</body>
+</html>
